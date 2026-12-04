@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Threadly – outfit community</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="#">Threadly</a>
+  <form class="search" id="searchForm" role="search">
+    <input id="q" type="search" placeholder="Search outfits, people, tags" aria-label="Search">
+    <button>Search</button>
+  </form>
+  <button class="btn primary" id="newPost">New post</button>
+  <button class="me" id="meBtn" aria-label="Edit profile"></button>
+</header>
+
+<div class="layout">
+  <aside class="side">
+    <h2>Categories</h2>
+    <nav id="cats"></nav>
+    <button class="side-saved" id="savedBtn">Saved <span id="savedCount">0</span></button>
+  </aside>
+
+  <main>
+    <section class="banner" id="banner">
+      <div class="avatar" id="bAvatar"></div>
+      <div><h1 id="bName"></h1><p id="bBio"></p></div>
+    </section>
+    <div class="bar">
+      <div class="tabs" role="tablist">
+        <button data-sort="latest" class="on">Latest</button>
+        <button data-sort="trending">Trending</button>
+      </div>
+      <p id="status" aria-live="polite"></p>
+    </div>
+    <div class="grid" id="grid"></div>
+  </main>
+</div>
+
+<div class="modal" id="modal" hidden><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast" role="status"></div>
+<script src="app.js"></script>
+</body>
+</html>
