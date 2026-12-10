@@ -98,6 +98,7 @@ To run this project on your local machine:
 3. **Launch the app**
    - Open `index.html` directly in your browser, **or**
    - Use the **Live Server** extension in VS Code for the best development experience.
+   - 
 
 ---
 
