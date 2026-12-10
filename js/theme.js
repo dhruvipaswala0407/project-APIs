@@ -1,10 +1,34 @@
-/* Light/dark: saved choice, otherwise the device setting. Used by every page. */
-(function () {
-    var d = document.documentElement, t = localStorage.getItem('threadly.theme'); if (t) d.dataset.theme = t;
-    addEventListener('DOMContentLoaded', function () {
-        var b = document.getElementById('themeBtn'); if (!b) return;
-        function dark() { return d.dataset.theme ? d.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme:dark)').matches }
-        function sync() { var k = dark(); b.textContent = k ? '☀️' : '🌙'; b.setAttribute('aria-label', k ? 'Switch to light mode' : 'Switch to dark mode') }
-        b.onclick = function () { var n = dark() ? 'light' : 'dark'; d.dataset.theme = n; localStorage.setItem('threadly.theme', n); sync() }; sync()
-    })
-})();
+// Light/dark: saved choice, otherwise the device setting. Used by every page.
+const rootEl = document.documentElement;
+// fetch in LS
+const savedTheme = localStorage.getItem('threadly.theme');
+//Togger theme button
+rootEl.dataset.theme = savedTheme;
+const isDarkMode = () => {
+  if (rootEl.dataset.theme) {
+    return rootEl.dataset.theme === 'dark';
+  }
+  return window.matchMedia('(prefers-color-scheme: dark)').matches;
+};
+// check dark true // false
+const updateThemeButton = (btn) => {
+  const dark = isDarkMode();
+  // button content 
+  btn.textContent = dark ? '☀️' : '🌙';
+  btn.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+  const themeBtn = document.getElementById('themeBtn');
+  if (!themeBtn) {
+    return;
+  }
+  themeBtn.addEventListener('click', () => {
+    const nextTheme = isDarkMode() ? 'light' : 'dark';
+    rootEl.dataset.theme = nextTheme;
+    localStorage.setItem('threadly.theme', nextTheme);
+    updateThemeButton(themeBtn);
+  });
+
+  updateThemeButton(themeBtn);
+});

@@ -1,53 +1,351 @@
 'use strict';
-const OCC = {
-  'Wedding guest': { c: ['Ethnic', 'Formal'], k: 'wedding guest outfit' }, Office: { c: ['Formal', 'Casual'], k: 'office work outfit' }, 'Date night': { c: ['Casual', 'Formal'], k: 'date night outfit' },
-  College: { c: ['Casual', 'Streetwear'], k: 'college casual outfit' }, Festival: { c: ['Ethnic'], k: 'festive ethnic outfit' }, Beach: { c: ['Summer', 'Casual'], k: 'beach vacation outfit' }, Interview: { c: ['Formal'], k: 'job interview outfit' }
+
+const OCCASIONS = {
+  'Wedding guest': { categories: ['Ethnic', 'Formal'], keyword: 'wedding guest outfit' },
+  Office: { categories: ['Formal', 'Casual'], keyword: 'office work outfit' },
+  'Date night': { categories: ['Casual', 'Formal'], keyword: 'date night outfit' },
+  College: { categories: ['Casual', 'Streetwear'], keyword: 'college casual outfit' },
+  Festival: { categories: ['Ethnic'], keyword: 'festive ethnic outfit' },
+  Beach: { categories: ['Summer', 'Casual'], keyword: 'beach vacation outfit' },
+  Interview: { categories: ['Formal'], keyword: 'job interview outfit' }
 };
-const FIT = { Loose: 'relaxed oversized', Regular: '', Fitted: 'fitted tailored' };
-const AVOID = { Sleeveless: { a: 'full sleeves', b: ['sleeveless', 'tank'] }, 'Short hemlines': { a: 'midi maxi', b: ['mini', 'shorts'] }, 'Tight waist': { a: 'relaxed waist', b: ['corset', 'bodycon', 'crop'] }, Heels: { a: 'flats sneakers', b: ['heels', 'stiletto'] }, 'Heavy layers': { a: 'light breathable', b: ['layer', 'puffer', 'wool'] } };
-let P = lget('threadly.comfort', { occ: 'Office', fit: 'Regular', avoid: [], who: 'Any' }), L = [], N = [], shown = [];
-function chips() {
-  $('#occ').innerHTML = Object.keys(OCC).map(o => `<button data-o="${o}" class="${o === P.occ ? 'on' : ''}">${o}</button>`).join('');
-  $('#fit').innerHTML = Object.keys(FIT).map(f => `<button data-f="${f}" class="${f === P.fit ? 'on' : ''}">${f} fit</button>`).join('');
-  $('#avoid').innerHTML = Object.keys(AVOID).map(a => `<button data-a="${a}" class="${P.avoid.includes(a) ? 'on' : ''}">${a}</button>`).join(''); $('#who').value = P.who
-}
-function local() {
-  const o = OCC[P.occ], w = o.k.split(' ').filter(x => x.length > 3 && x !== 'outfit'), bl = P.avoid.flatMap(a => AVOID[a].b);
-  return S.posts.map(p => {
-    const t = (p.title + ' ' + (p.tags || '') + ' ' + (p.desc || '')).toLowerCase(); let s = (o.c.includes(p.category) ? 2 : 0) + w.filter(x => t.includes(x)).length;
-    if (P.who !== 'Any') { if (p.category === P.who) s += 3; else if (p.category === 'Men' || p.category === 'Women') s -= 9 }
-    if (bl.some(b => t.includes(b))) s -= 9; return { p, s }
-  }).filter(x => x.s > 0).sort((a, b) => b.s - a.s).map(x => x.p)
-}
-async function pins() {
-  const q = [P.who === 'Men' ? "men's" : P.who === 'Women' ? "women's" : '', OCC[P.occ].k, FIT[P.fit], ...P.avoid.map(a => AVOID[a].a)].filter(Boolean).join(' ');
-  if (!CONFIG.PIN.key) { $('#pst').textContent = 'Add your Pinterest key in js/config.js for live ideas. The search would be: ' + q; return [] }
-  $('#pst').textContent = 'Loading Pinterest…';
-  try {
-    const d = await rapid(CONFIG.PIN, { [CONFIG.PIN.param]: q, limit: 20 }); let l = d.data?.pins || d.pins || d.results || d.data || d; if (!Array.isArray(l)) l = [];
-    const r = l.map((x, i) => {
-      const img = x.image_url || x.image || x.images?.orig?.url || x.images?.['736x']?.url || x.thumbnail;
-      return img && { id: 'pin' + (x.id || i), title: x.title || x.grid_title || x.description || 'Pinterest pin', img, author: 'Pinterest', category: P.occ, remote: true, likes: 0, comments: [], tags: '', desc: '', created: Date.now() }
-    }).filter(Boolean);
-    $('#pst').textContent = r.length ? 'Searched: ' + q : 'No usable pins returned (field names may differ).'; return r
+
+const FIT_OPTIONS = {
+  Loose: 'relaxed oversized',
+  Regular: '',
+  Fitted: 'fitted tailored'
+};
+
+const AVOID_OPTIONS = {
+  Sleeveless: { allow: 'full sleeves', block: ['sleeveless', 'tank'] },
+  'Short hemlines': { allow: 'midi maxi', block: ['mini', 'shorts'] },
+  'Tight waist': { allow: 'relaxed waist', block: ['corset', 'bodycon', 'crop'] },
+  Heels: { allow: 'flats sneakers', block: ['heels', 'stiletto'] },
+  'Heavy layers': { allow: 'light breathable', block: ['layer', 'puffer', 'wool'] }
+};
+
+const defaultPreferences = {
+  occ: 'Office',
+  fit: 'Regular',
+  avoid: [],
+  who: 'Any'
+};
+
+let prefs = lget('threadly.comfort', defaultPreferences);
+let localMatches = [];
+let pinMatches = [];
+let shownItems = [];
+
+const renderChips = () => {
+  const occContainer = $('#occ');
+  const fitContainer = $('#fit');
+  const avoidContainer = $('#avoid');
+  const whoSelect = $('#who');
+
+  if (occContainer) {
+    occContainer.innerHTML = Object.keys(OCCASIONS)
+      .map((occName) => {
+        const activeClass = occName === prefs.occ ? 'on' : '';
+        return `<button data-o="${occName}" class="${activeClass}">${occName}</button>`;
+      })
+      .join('');
   }
-  catch (e) { $('#pst').textContent = 'Pinterest failed: ' + e.message; return [] }
-}
-const card = p => { const sv = S.saved.includes(p.id); return `<article class="card" data-id="${esc(p.id)}"><img loading="lazy" src="${esc(p.img)}" alt="${esc(p.title)}"><div class="meta"><h3>${esc(p.title)}</h3><div class="row"><span>${esc(p.author)}</span><button class="icon ${sv ? 'on' : ''}" data-save>${sv ? 'Saved' : 'Save'}</button></div></div></article>` };
-function paint() { shown = [...L, ...N]; $('#local').innerHTML = L.map(card).join('') || '<p class="empty">No community posts match yet. Add posts in the Feed.</p>'; $('#pins').innerHTML = N.map(card).join('') }
-async function build() {
-  lset('threadly.comfort', P);
-  $('#why').textContent = `${P.occ} · ${P.fit.toLowerCase()} fit` + (P.avoid.length ? ' · avoiding ' + P.avoid.join(', ').toLowerCase() : '');
-  L = local(); N = []; paint(); N = await pins(); paint()
-}
-document.addEventListener('click', e => {
-  const t = e.target, b = t.closest('[data-o],[data-f],[data-a]');
-  if (b) { const d = b.dataset; if (d.o) P.occ = d.o; if (d.f) P.fit = d.f; if (d.a) P.avoid = P.avoid.includes(d.a) ? P.avoid.filter(x => x !== d.a) : [...P.avoid, d.a]; lset('threadly.comfort', P); return chips() }
-  if (t.closest('#build')) return build();
-  const s = t.closest('[data-save]'); if (s) {
-    const id = s.closest('[data-id]').dataset.id, p = shown.find(x => x.id === id), i = S.saved.indexOf(id);
-    if (i < 0) { S.saved.push(id); if (p?.remote) S.pinCache[id] = p } else S.saved.splice(i, 1); persist(); toast(i < 0 ? 'Saved' : 'Removed from saved'); paint()
+
+  if (fitContainer) {
+    fitContainer.innerHTML = Object.keys(FIT_OPTIONS)
+      .map((fitName) => {
+        const activeClass = fitName === prefs.fit ? 'on' : '';
+        return `<button data-f="${fitName}" class="${activeClass}">${fitName} fit</button>`;
+      })
+      .join('');
+  }
+
+  if (avoidContainer) {
+    avoidContainer.innerHTML = Object.keys(AVOID_OPTIONS)
+      .map((avoidName) => {
+        const isSelected = prefs.avoid.includes(avoidName);
+        const activeClass = isSelected ? 'on' : '';
+        return `<button data-a="${avoidName}" class="${activeClass}">${avoidName}</button>`;
+      })
+      .join('');
+  }
+
+  if (whoSelect) {
+    whoSelect.value = prefs.who;
+  }
+};
+
+const getLocalMatches = () => {
+  const occConfig = OCCASIONS[prefs.occ];
+  const keywords = occConfig.keyword
+    .split(' ')
+    .filter((word) => word.length > 3 && word !== 'outfit');
+
+  const blockedWords = [];
+  for (const avoidName of prefs.avoid) {
+    const rule = AVOID_OPTIONS[avoidName];
+    if (rule) {
+      blockedWords.push(...rule.block);
+    }
+  }
+
+  const scoredPosts = [];
+
+  for (const post of S.posts) {
+    const searchableText = `${post.title} ${post.tags || ''} ${post.desc || ''}`.toLowerCase();
+    let score = 0;
+
+    if (occConfig.categories.includes(post.category)) {
+      score += 2;
+    }
+
+    for (const word of keywords) {
+      if (searchableText.includes(word)) {
+        score += 1;
+      }
+    }
+
+    if (prefs.who !== 'Any') {
+      if (post.category === prefs.who) {
+        score += 3;
+      } else if (post.category === 'Men' || post.category === 'Women') {
+        score -= 9;
+      }
+    }
+
+    const hasBlockedWord = blockedWords.some((blocked) => searchableText.includes(blocked));
+    if (hasBlockedWord) {
+      score -= 9;
+    }
+
+    if (score > 0) {
+      scoredPosts.push({ post, score });
+    }
+  }
+
+  scoredPosts.sort((a, b) => b.score - a.score);
+  return scoredPosts.map((entry) => entry.post);
+};
+
+const fetchPins = async () => {
+  const parts = [];
+
+  if (prefs.who === 'Men') {
+    parts.push("men's");
+  } else if (prefs.who === 'Women') {
+    parts.push("women's");
+  }
+
+  parts.push(OCCASIONS[prefs.occ].keyword);
+
+  if (FIT_OPTIONS[prefs.fit]) {
+    parts.push(FIT_OPTIONS[prefs.fit]);
+  }
+
+  for (const avoidName of prefs.avoid) {
+    const rule = AVOID_OPTIONS[avoidName];
+    if (rule && rule.allow) {
+      parts.push(rule.allow);
+    }
+  }
+
+  const query = parts.join(' ').trim();
+  const statusEl = $('#pst');
+
+  if (!CONFIG.PIN.key) {
+    if (statusEl) {
+      statusEl.textContent = 'Add your Pinterest key in js/config.js for live ideas. The search would be: ' + query;
+    }
+    return [];
+  }
+
+  if (statusEl) {
+    statusEl.textContent = 'Loading Pinterest…';
+  }
+
+  try {
+    const responseData = await rapid(CONFIG.PIN, {
+      [CONFIG.PIN.param]: query,
+      limit: 20
+    });
+
+    let rawList =
+      responseData.data?.pins ||
+      responseData.pins ||
+      responseData.results ||
+      responseData.data ||
+      [];
+
+    if (!Array.isArray(rawList)) {
+      rawList = [];
+    }
+
+    const normalizedPins = [];
+    rawList.forEach((item, index) => {
+      const imgUrl =
+        item.image_url ||
+        item.image ||
+        item.images?.orig?.url ||
+        item.images?.['736x']?.url ||
+        item.thumbnail;
+
+      if (!imgUrl) {
+        return;
+      }
+
+      normalizedPins.push({
+        id: 'pin' + (item.id || index),
+        title: item.title || item.grid_title || item.description || 'Pinterest pin',
+        img: imgUrl,
+        author: 'Pinterest',
+        category: prefs.occ,
+        remote: true,
+        likes: 0,
+        comments: [],
+        tags: '',
+        desc: '',
+        created: Date.now()
+      });
+    });
+
+    if (statusEl) {
+      statusEl.textContent = normalizedPins.length
+        ? 'Searched: ' + query
+        : 'No usable pins returned (field names may differ).';
+    }
+
+    return normalizedPins;
+  } catch (error) {
+    if (statusEl) {
+      statusEl.textContent = 'Pinterest failed: ' + error.message;
+    }
+    return [];
+  }
+};
+
+const renderCard = (post) => {
+  const isSaved = S.saved.includes(post.id);
+  const savedClass = isSaved ? 'on' : '';
+  const saveLabel = isSaved ? 'Saved' : 'Save';
+
+  return `
+    <article class="card" data-id="${esc(post.id)}">
+      <img loading="lazy" src="${esc(post.img)}" alt="${esc(post.title)}">
+      <div class="meta">
+        <h3>${esc(post.title)}</h3>
+        <div class="row">
+          <span>${esc(post.author)}</span>
+          <button class="icon ${savedClass}" data-save>${saveLabel}</button>
+        </div>
+      </div>
+    </article>
+  `;
+};
+
+const paint = () => {
+  shownItems = [...localMatches, ...pinMatches];
+
+  const localEl = $('#local');
+  const pinsEl = $('#pins');
+
+  if (localEl) {
+    localEl.innerHTML = localMatches.length
+      ? localMatches.map(renderCard).join('')
+      : '<p class="empty">No community posts match yet. Add posts in the Feed.</p>';
+  }
+
+  if (pinsEl) {
+    pinsEl.innerHTML = pinMatches.map(renderCard).join('');
+  }
+};
+
+const buildOutfit = async () => {
+  lset('threadly.comfort', prefs);
+
+  const whyEl = $('#why');
+  if (whyEl) {
+    let summary = `${prefs.occ} · ${prefs.fit.toLowerCase()} fit`;
+    if (prefs.avoid.length > 0) {
+      summary += ' · avoiding ' + prefs.avoid.join(', ').toLowerCase();
+    }
+    whyEl.textContent = summary;
+  }
+
+  localMatches = getLocalMatches();
+  pinMatches = [];
+  paint();
+
+  pinMatches = await fetchPins();
+  paint();
+};
+
+document.addEventListener('click', (event) => {
+  const target = event.target;
+  const optionBtn = target.closest('[data-o],[data-f],[data-a]');
+
+  if (optionBtn) {
+    const data = optionBtn.dataset;
+    if (data.o) {
+      prefs.occ = data.o;
+    }
+    if (data.f) {
+      prefs.fit = data.f;
+    }
+    if (data.a) {
+      const exists = prefs.avoid.includes(data.a);
+      if (exists) {
+        prefs.avoid = prefs.avoid.filter((item) => item !== data.a);
+      } else {
+        prefs.avoid = [...prefs.avoid, data.a];
+      }
+    }
+    lset('threadly.comfort', prefs);
+    renderChips();
+    return;
+  }
+
+  if (target.closest('#build')) {
+    buildOutfit();
+    return;
+  }
+
+  const saveBtn = target.closest('[data-save]');
+  if (saveBtn) {
+    const cardEl = saveBtn.closest('[data-id]');
+    if (!cardEl) {
+      return;
+    }
+
+    const postId = cardEl.dataset.id;
+    const postObj = shownItems.find((item) => item.id === postId);
+    const savedIndex = S.saved.indexOf(postId);
+
+    if (savedIndex < 0) {
+      S.saved.push(postId);
+      if (postObj && postObj.remote) {
+        S.pinCache[postId] = postObj;
+      }
+      persist();
+      toast('Saved');
+    } else {
+      S.saved.splice(savedIndex, 1);
+      persist();
+      toast('Removed from saved');
+    }
+
+    paint();
   }
 });
-$('#who').onchange = e => { P.who = e.target.value; lset('threadly.comfort', P) };
-avatarInit(); chips(); L = local(); paint();
+
+const whoSelectEl = $('#who');
+if (whoSelectEl) {
+  whoSelectEl.onchange = (event) => {
+    prefs.who = event.target.value;
+    lset('threadly.comfort', prefs);
+  };
+}
+
+avatarInit();
+renderChips();
+localMatches = getLocalMatches();
+paint();
