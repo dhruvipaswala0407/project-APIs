@@ -21,10 +21,8 @@
 
 ## 🎥 Project Walkthrough & Demo
 
-> *Tip: Drag and drop your recorded experience video directly into your GitHub README editor to automatically generate an embedded player link, or replace the link below with your hosted video URL.*
-
 - 🌐 **Live Application:** [https://dhruvipaswala0407.github.io/project-APIs/](https://dhruvipaswala0407.github.io/project-APIs/)
-- 🎬 **Video Walkthrough:** `[Add your GitHub video asset URL or YouTube/Drive link here]`
+- 🎬 **Video Walkthrough:** [https://drive.google.com/drive/folders/1-lfxXl6jon-eN-BeEhQfOv7gXjq2e_Uj?dmr=1&ec=wgc-drive-hero-goto]
 
 ---
 
