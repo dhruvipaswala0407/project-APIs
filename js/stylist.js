@@ -74,7 +74,6 @@ const renderChips = () => {
     whoSelect.value = prefs.who;
   }
 };
-
 const getLocalMatches = () => {
   const occConfig = OCCASIONS[prefs.occ];
   const keywords = occConfig.keyword

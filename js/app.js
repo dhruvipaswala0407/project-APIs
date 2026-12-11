@@ -1,5 +1,5 @@
 'use strict';
-const API_KEY = 'caae8faec4msh2402cc9e1509e90p1db627jsna676357e5ea7';
+const API_KEY = '47792cd429msh9d87f9e34d059a5p157f78jsn23ecaeb1e86f';
 const PIN_API = {
   key: API_KEY,
   host: 'pinterest-scraper-v2.p.rapidapi.com',
@@ -10,23 +10,13 @@ const SHOPS = [
   {
     name: 'Amazon',
     on: true,
-    key: '6ba711c1c5msha93c1889e000a5dp12a21cjsn6fb2c0743d72',
+    key: '47792cd429msh9d87f9e34d059a5p157f78jsn23ecaeb1e86f',
     host: 'real-time-amazon-data.p.rapidapi.com',
     path: '/search',
     param: 'query',
     extra: { country: 'IN', page: '1' },
     base: 'https://www.amazon.in'
   },
-  {
-    name: 'Flipkart',
-    on: false,
-    key: '6ba711c1c5msha93c1889e000a5dp12a21cjsn6fb2c0743d72',
-    host: 'flipkart-api1.p.rapidapi.com',
-    path: '/search',
-    param: 'query',
-    extra: {},
-    base: 'https://www.flipkart.com'
-  }
 ];
 const CATEGORIES = [
   'All',
@@ -36,8 +26,15 @@ const CATEGORIES = [
   'Formal',
   'Casual',
   'Ethnic',
+  'Partywear',
+  'Festive',
+  'Old Money',
+  'Gym & Athleisure',
+  'Vintage',
   'Summer',
   'Winter',
+  'Footwear',
+  'Bags',
   'Accessories'
 ];
 const STORAGE_KEY = 'threadly.v1';
@@ -59,13 +56,16 @@ const uid = () => {
 
 /* ---------- state ---------- */
 const createSeedState = () => {
-  const sampleRows = [
+ const sampleRows = [
     ['Oversized denim + white sneakers', 'Streetwear', 311, 'streetwear denim'],
     ['Linen set for a humid day', 'Summer', 312, 'linen summer'],
     ['Navy blazer, no tie', 'Formal', 313, 'navy blazer'],
     ['Layered wool for 5°C', 'Winter', 314, 'wool coat'],
     ['Kurta with jutti, simple', 'Ethnic', 315, 'kurta'],
-    ['Minimal gold jewellery stack', 'Accessories', 316, 'gold jewellery']
+    ['Minimal gold jewellery stack', 'Accessories', 316, 'gold jewellery'],
+    ['Sequin black dress for night out', 'Partywear', 317, 'party black dress'],
+    ['Beige polo + pleated trousers', 'Old Money', 318, 'old money aesthetic'],
+    ['Oversized tee + track pants', 'Gym & Athleisure', 319, 'gym athleisure']
   ];
   const authors = ['Aarav', 'Meera', 'Kabir', 'Isha', 'Dev', 'Nia'];
   const posts = sampleRows.map((row, index) => {
@@ -101,10 +101,7 @@ const createSeedState = () => {
 const savedRaw = localStorage.getItem(STORAGE_KEY);
 let state = savedRaw ? JSON.parse(savedRaw) : createSeedState();
 
-const persist = () => {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-};
-
+const persist = () => {localStorage.setItem(STORAGE_KEY, JSON.stringify(state));};
 let view = {
   sort: 'latest',
   cat: 'All',
@@ -166,29 +163,21 @@ const loadPins = async () => {
   view.remote = [];
 
   const termParts = [];
-  if (view.q) {
-    termParts.push(view.q);
-  }
-  if (view.cat !== 'All') {
-    termParts.push(view.cat);
-  }
+  if (view.q) {termParts.push(view.q);}
+  if (view.cat !== 'All') {termParts.push(view.cat);}
   termParts.push('outfit');
 
   const searchTerm = termParts.join(' ');
   const activeKey = (PIN_API.key || API_KEY).trim();
 
-  if (!activeKey) {
-    setStatus('Demo mode: add the Pinterest key in app.js for live Pinterest pins.');
-    return;
-  }
-
+  if (!activeKey) {setStatus('Demo mode: add the Pinterest key in app.js for live Pinterest pins.');return;}
   setStatus('Loading Pinterest pins…');
 
   try {
     const data = await rapid(PIN_API, {
       [PIN_API.param]: searchTerm,
       limit: 20
-    });
+});
 
     let rawList = [];
     if (Array.isArray(data?.data?.pins)) {
@@ -202,9 +191,7 @@ const loadPins = async () => {
     } else if (Array.isArray(data)) {
       rawList = data;
     }
-
     view.remote = rawList.map(normalizePin).filter(Boolean);
-
     if (view.remote.length > 0) {
       setStatus('');
     } else {
@@ -213,7 +200,6 @@ const loadPins = async () => {
   } catch (error) {
     setStatus('Pinterest request failed (' + error.message + '). Showing local posts only.');
   }
-
   render();
 };
 
@@ -224,7 +210,7 @@ const FIELD_NAMES = {
   img: ['product_photo', 'image', 'imageUrl', 'img', 'thumbnail', 'searchImage', 'images.0'],
   rating: ['product_star_rating', 'rating', 'ratings.average', 'stars']
 };
-
+//Safe Property Reader
 const getNestedValue = (obj, path) => {
   const keys = path.split('.');
   let current = obj;
@@ -236,7 +222,7 @@ const getNestedValue = (obj, path) => {
   }
   return current;
 };
-
+//Fallback Field Finder
 const getFirstField = (obj, candidates) => {
   for (const path of candidates) {
     const value = getNestedValue(obj, path);
@@ -246,7 +232,7 @@ const getFirstField = (obj, candidates) => {
   }
   return undefined;
 };
-
+//Recursive Search
 const findObjectArray = (json) => {
   if (Array.isArray(json)) {
     return json;
@@ -506,16 +492,16 @@ const getVisiblePosts = () => {
     return getPostScore(b) - getPostScore(a);
   });
 };
-
 const renderCard = (post) => {
   const isLiked = state.liked.includes(post.id);
   const isSaved = state.saved.includes(post.id);
+  const shortTitle = post.title.length > 45 ? post.title.slice(0, 45) + '...' : post.title;
 
   return `
     <article class="card" data-id="${post.id}">
       <img loading="lazy" src="${esc(post.img)}" alt="${esc(post.title)}" data-open>
       <div class="meta">
-        <h3 data-open>${esc(post.title)}</h3>
+        <h3 data-open title="${esc(post.title)}">${esc(shortTitle)}</h3>
         <div class="row">
           <span>${esc(post.author)} <span class="tag">${esc(post.category)}</span></span>
           <span>
@@ -530,7 +516,7 @@ const renderCard = (post) => {
 
 const render = () => {
   const profile = state.me;
-  $('#banner').style.background = `linear-gradient(120deg,${profile.color},${profile.color2})`;
+  // $('#banner').style.background = `linear-gradient(120deg,${profile.color},${profile.color2})`;
   $('#bName').textContent = profile.name;
   $('#bBio').textContent = profile.bio;
 
@@ -657,7 +643,7 @@ const openEditor = (id) => {
     if (id) {
       Object.assign(post, formData);
     } else {
-      state.posts.unshift({
+      state.posts.unshift({ 
         id: uid(),
         author: state.me.name,
         likes: 0,
