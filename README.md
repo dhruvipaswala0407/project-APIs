@@ -22,7 +22,7 @@
 ## 🎥 Project Walkthrough & Demo
 
 - 🌐 **Live Application:** [https://dhruvipaswala0407.github.io/project-APIs/](https://dhruvipaswala0407.github.io/project-APIs/)
-- 🎬 **Video Walkthrough:** [https://drive.google.com/drive/folders/1-lfxXl6jon-eN-BeEhQfOv7gXjq2e_Uj?dmr=1&ec=wgc-drive-hero-goto]
+- 🎬 **Video Walkthrough:** [https://drive.google.com/drive/folders/1-lfxXl6jon-eN-BeEhQfOv7gXjq2e_Uj?dmr=1&ec=wgc-drive-hero-goto](https://drive.google.com/drive/folders/1-lfxXl6jon-eN-BeEhQfOv7gXjq2e_Uj?dmr=1&ec=wgc-drive-hero-goto)
 
 ---
 
