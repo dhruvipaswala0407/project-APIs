@@ -1,6 +1,6 @@
 <div align="center">
 
-# ✨ Style & Inspiration Hub (Project APIs)
+# ✨ Threadly – outfit community
 
 **An interactive, API-driven fashion & mood-board web application built with Vanilla JavaScript.**
 
